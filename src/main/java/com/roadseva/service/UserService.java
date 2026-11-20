@@ -1,3 +1,4 @@
+
 package com.roadseva.service;
 
 import java.util.List;
@@ -10,4 +11,6 @@ public interface UserService {
     List<User> getAllUsers();
 
     User getUserById(Long userId);
+
+    User login(String email, String password);
 }

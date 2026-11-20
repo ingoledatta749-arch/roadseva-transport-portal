@@ -7,8 +7,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.roadseva.dto.UserResponse;
 import com.roadseva.entity.User;
 import com.roadseva.service.UserService;
+import com.roadseva.dto.LoginRequest;
 
 @RestController
 @RequestMapping("/api/users")
@@ -20,23 +22,59 @@ public class UserController {
         this.userService = userService;
     }
 
-    // Create User
+    private UserResponse convertToResponse(User user) {
+        return new UserResponse(
+            user.getUserId(),
+            user.getFullName(),
+            user.getEmail(),
+            user.getMobile(),
+            user.getRole(),
+            user.getAccountStatus(),
+            user.getCreatedAt()
+        );
+    }
+
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user) {
+    public ResponseEntity<UserResponse> createUser(
+            @RequestBody User user) {
+
         User savedUser = userService.createUser(user);
-        return new ResponseEntity<>(savedUser, HttpStatus.CREATED);
+
+        return new ResponseEntity<>(
+            convertToResponse(savedUser),
+            HttpStatus.CREATED
+        );
+    }
+    
+    @PostMapping("/login")
+    public ResponseEntity<UserResponse> login(
+            @RequestBody LoginRequest request) {
+
+        User user = userService.login(
+            request.getEmail(),
+            request.getPassword()
+        );
+
+        return ResponseEntity.ok(convertToResponse(user));
     }
 
-    // Get All Users
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+
+        List<UserResponse> users = userService.getAllUsers()
+            .stream()
+            .map(this::convertToResponse)
+            .toList();
+
+        return ResponseEntity.ok(users);
     }
 
-    // Get User By ID
     @GetMapping("/{userId}")
-    public ResponseEntity<User> getUserById(
+    public ResponseEntity<UserResponse> getUserById(
             @PathVariable Long userId) {
-        return ResponseEntity.ok(userService.getUserById(userId));
+
+        User user = userService.getUserById(userId);
+
+        return ResponseEntity.ok(convertToResponse(user));
     }
 }
