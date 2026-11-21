@@ -1,6 +1,7 @@
 package com.roadseva.entity;
 
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -27,7 +28,8 @@ public class User {
 
     @Column(name = "MOBILE", nullable = false, unique = true, length = 15)
     private String mobile;
-
+    
+    @JsonProperty(value = "password", access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "PASSWORD_HASH", nullable = false)
     private String passwordHash;
 
