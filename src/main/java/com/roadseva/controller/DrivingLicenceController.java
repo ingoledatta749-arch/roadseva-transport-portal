@@ -1,0 +1,52 @@
+
+package com.roadseva.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import com.roadseva.dto.DrivingLicenceRequest;
+import com.roadseva.dto.DrivingLicenceResponse;
+import com.roadseva.service.DrivingLicenceService;
+
+@RestController
+@RequestMapping("/api/driving-licences")
+public class DrivingLicenceController {
+
+    private final DrivingLicenceService drivingLicenceService;
+
+    public DrivingLicenceController(
+            DrivingLicenceService drivingLicenceService) {
+        this.drivingLicenceService = drivingLicenceService;
+    }
+
+    // Citizen applies for a driving licence
+    @PostMapping("/apply")
+    public ResponseEntity<DrivingLicenceResponse> applyForLicence(
+            @RequestBody DrivingLicenceRequest request,
+            Authentication authentication) {
+
+        DrivingLicenceResponse response =
+                drivingLicenceService.applyForLicence(
+                        request,
+                        authentication.getName()
+                );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // Citizen views their own applications
+    @GetMapping("/my-applications")
+    public ResponseEntity<List<DrivingLicenceResponse>> getMyApplications(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                drivingLicenceService.getMyApplications(
+                        authentication.getName()
+                )
+        );
+    }
+}
