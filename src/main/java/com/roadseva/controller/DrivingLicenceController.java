@@ -3,13 +3,13 @@ package com.roadseva.controller;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.roadseva.dto.DrivingLicenceRequest;
 import com.roadseva.dto.DrivingLicenceResponse;
+import com.roadseva.dto.DrivingLicenceStatusHistoryResponse;
 import com.roadseva.service.DrivingLicenceService;
 
 @RestController
@@ -29,13 +29,10 @@ public class DrivingLicenceController {
             @RequestBody DrivingLicenceRequest request,
             Authentication authentication) {
 
-        DrivingLicenceResponse response =
+        return ResponseEntity.ok(
                 drivingLicenceService.applyForLicence(
                         request,
-                        authentication.getName()
-                );
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+                        authentication.getName()));
     }
 
     // Citizen views their own applications
@@ -45,12 +42,10 @@ public class DrivingLicenceController {
 
         return ResponseEntity.ok(
                 drivingLicenceService.getMyApplications(
-                        authentication.getName()
-                )
-        );
+                        authentication.getName()));
     }
 
-    // Citizen tracks one of their own applications
+    // Citizen tracks one of their applications
     @GetMapping("/track/{applicationId}")
     public ResponseEntity<DrivingLicenceResponse> trackApplication(
             @PathVariable Long applicationId,
@@ -58,15 +53,28 @@ public class DrivingLicenceController {
 
         List<DrivingLicenceResponse> applications =
                 drivingLicenceService.getMyApplications(
-                        authentication.getName()
-                );
+                        authentication.getName());
 
-        DrivingLicenceResponse application = applications.stream()
-                .filter(item -> item.getApplicationId().equals(applicationId))
+        DrivingLicenceResponse response = applications.stream()
+                .filter(application ->
+                        application.getApplicationId().equals(applicationId))
                 .findFirst()
                 .orElseThrow(() ->
                         new RuntimeException("Application not found"));
 
-        return ResponseEntity.ok(application);
+        return ResponseEntity.ok(response);
+    }
+
+    // Citizen views complete application status history
+    @GetMapping("/track/{applicationId}/history")
+    public ResponseEntity<List<DrivingLicenceStatusHistoryResponse>>
+            getApplicationHistory(
+                    @PathVariable Long applicationId,
+                    Authentication authentication) {
+
+        return ResponseEntity.ok(
+                drivingLicenceService.getApplicationHistory(
+                        applicationId,
+                        authentication.getName()));
     }
 }
