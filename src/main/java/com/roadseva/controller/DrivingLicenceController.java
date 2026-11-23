@@ -49,4 +49,24 @@ public class DrivingLicenceController {
                 )
         );
     }
+
+    // Citizen tracks one of their own applications
+    @GetMapping("/track/{applicationId}")
+    public ResponseEntity<DrivingLicenceResponse> trackApplication(
+            @PathVariable Long applicationId,
+            Authentication authentication) {
+
+        List<DrivingLicenceResponse> applications =
+                drivingLicenceService.getMyApplications(
+                        authentication.getName()
+                );
+
+        DrivingLicenceResponse application = applications.stream()
+                .filter(item -> item.getApplicationId().equals(applicationId))
+                .findFirst()
+                .orElseThrow(() ->
+                        new RuntimeException("Application not found"));
+
+        return ResponseEntity.ok(application);
+    }
 }
