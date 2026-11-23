@@ -8,11 +8,23 @@ import com.roadseva.dto.ServiceRequestResponse;
 
 public interface ServiceRequestService {
 
+    // Citizen operations
     ServiceRequestResponse createRequest(
             ServiceRequestRequest request,
             String citizenEmail
     );
 
-    List<ServiceRequestResponse> getMyRequests(String citizenEmail);
+    List<ServiceRequestResponse> getMyRequests(
+            String citizenEmail
+    );
 
+    // Admin operations
+    List<ServiceRequestResponse> getAllRequests();
+
+    ServiceRequestResponse getRequestById(Long requestId);
+
+    ServiceRequestResponse updateRequestStatus(
+            Long requestId,
+            String status
+    );
 }

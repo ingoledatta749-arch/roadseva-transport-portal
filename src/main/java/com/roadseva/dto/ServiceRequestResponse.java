@@ -37,6 +37,8 @@ public class ServiceRequestResponse {
         this.citizenId = citizenId;
     }
 
+    // Getters
+
     public Long getRequestId() {
         return requestId;
     }
@@ -67,5 +69,39 @@ public class ServiceRequestResponse {
 
     public Long getCitizenId() {
         return citizenId;
+    }
+
+    // Setters
+
+    public void setRequestId(Long requestId) {
+        this.requestId = requestId;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public void setCitizenId(Long citizenId) {
+        this.citizenId = citizenId;
     }
 }

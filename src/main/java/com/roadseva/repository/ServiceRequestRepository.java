@@ -11,5 +11,6 @@ public interface ServiceRequestRepository
         extends JpaRepository<ServiceRequest, Long> {
 
     List<ServiceRequest> findByCitizenUserId(Long userId);
+    long countByStatus(String status);
 
 }

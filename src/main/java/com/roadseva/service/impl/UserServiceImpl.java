@@ -19,10 +19,12 @@ public class UserServiceImpl implements UserService {
     public UserServiceImpl(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder) {
+
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
+    // Register a normal citizen
     @Override
     public User createUser(User user) {
 
@@ -34,7 +36,6 @@ public class UserServiceImpl implements UserService {
             throw new RuntimeException("Mobile number already registered");
         }
 
-        // Encrypt password before saving
         user.setPasswordHash(
             passwordEncoder.encode(user.getPasswordHash())
         );
@@ -45,27 +46,30 @@ public class UserServiceImpl implements UserService {
         return userRepository.save(user);
     }
 
+    // Get all users
     @Override
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
+    // Get user by ID
     @Override
     public User getUserById(Long userId) {
         return userRepository.findById(userId)
             .orElseThrow(() ->
                 new RuntimeException("User not found: " + userId));
-        
-        
     }
-    
+
+    // Login
     @Override
     public User login(String email, String password) {
 
         User user = userRepository.findByEmail(email)
-            .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+            .orElseThrow(() ->
+                new RuntimeException("Invalid email or password"));
 
-        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+        if (!passwordEncoder.matches(
+                password, user.getPasswordHash())) {
             throw new RuntimeException("Invalid email or password");
         }
 
