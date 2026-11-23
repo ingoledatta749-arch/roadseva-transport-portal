@@ -4,9 +4,11 @@ package com.roadseva.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.roadseva.dto.DrivingLicenceResponse;
+import com.roadseva.dto.DrivingLicenceStatusUpdateRequest;
 import com.roadseva.service.DrivingLicenceService;
 
 @RestController
@@ -25,8 +27,7 @@ public class AdminDrivingLicenceController {
     public ResponseEntity<List<DrivingLicenceResponse>> getAllApplications() {
 
         return ResponseEntity.ok(
-                drivingLicenceService.getAllApplications()
-        );
+                drivingLicenceService.getAllApplications());
     }
 
     // Admin views one application
@@ -35,21 +36,24 @@ public class AdminDrivingLicenceController {
             @PathVariable Long applicationId) {
 
         return ResponseEntity.ok(
-                drivingLicenceService.getApplicationById(applicationId)
-        );
+                drivingLicenceService.getApplicationById(applicationId));
     }
 
-    // Admin updates application status
+    // Admin updates status and saves remarks in history
     @PutMapping("/{applicationId}/status")
     public ResponseEntity<DrivingLicenceResponse> updateApplicationStatus(
             @PathVariable Long applicationId,
-            @RequestParam String status) {
+            @RequestBody DrivingLicenceStatusUpdateRequest request,
+            Authentication authentication) {
 
-        return ResponseEntity.ok(
+        DrivingLicenceResponse response =
                 drivingLicenceService.updateApplicationStatus(
                         applicationId,
-                        status
-                )
-        );
+                        request.getStatus(),
+                        request.getRemarks(),
+                        authentication.getName()
+                );
+
+        return ResponseEntity.ok(response);
     }
 }

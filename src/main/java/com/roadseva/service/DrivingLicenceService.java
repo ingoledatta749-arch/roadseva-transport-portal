@@ -5,31 +5,36 @@ import java.util.List;
 
 import com.roadseva.dto.DrivingLicenceRequest;
 import com.roadseva.dto.DrivingLicenceResponse;
+import com.roadseva.dto.DrivingLicenceStatusHistoryResponse;
 
 public interface DrivingLicenceService {
 
-    // Citizen applies for a driving licence
     DrivingLicenceResponse applyForLicence(
             DrivingLicenceRequest request,
-            String citizenEmail
-    );
+            String citizenEmail);
 
-    // Citizen views their own applications
     List<DrivingLicenceResponse> getMyApplications(
-            String citizenEmail
-    );
+            String citizenEmail);
 
-    // Admin views all applications
     List<DrivingLicenceResponse> getAllApplications();
 
-    // Get application details by ID
     DrivingLicenceResponse getApplicationById(
-            Long applicationId
-    );
+            Long applicationId);
 
-    // Admin updates application status
+    // Existing status update method
     DrivingLicenceResponse updateApplicationStatus(
             Long applicationId,
-            String status
-    );
+            String status);
+
+    // Status update with remarks and admin email
+    DrivingLicenceResponse updateApplicationStatus(
+            Long applicationId,
+            String status,
+            String remarks,
+            String adminEmail);
+
+    // Citizen application status history
+    List<DrivingLicenceStatusHistoryResponse> getApplicationHistory(
+            Long applicationId,
+            String citizenEmail);
 }
