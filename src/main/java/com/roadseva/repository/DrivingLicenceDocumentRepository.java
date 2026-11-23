@@ -13,4 +13,6 @@ public interface DrivingLicenceDocumentRepository
     List<DrivingLicenceDocument>
         findByApplicationApplicationIdOrderByUploadedAtDesc(
                 Long applicationId);
+
+    List<DrivingLicenceDocument> findAllByOrderByUploadedAtDesc();
 }

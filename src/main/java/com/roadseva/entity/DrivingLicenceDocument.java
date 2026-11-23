@@ -36,10 +36,25 @@ public class DrivingLicenceDocument {
     @Column(name = "UPLOADED_AT", nullable = false)
     private LocalDateTime uploadedAt;
 
+    @Column(name = "VERIFICATION_STATUS", nullable = false)
+    private String verificationStatus = "PENDING";
+
+    @Column(name = "REVIEWED_BY")
+    private String reviewedBy;
+
+    @Column(name = "REVIEW_REMARKS", length = 1000)
+    private String reviewRemarks;
+
+    @Column(name = "REVIEWED_AT")
+    private LocalDateTime reviewedAt;
+
     @PrePersist
     public void onCreate() {
         if (uploadedAt == null) {
             uploadedAt = LocalDateTime.now();
+        }
+        if (verificationStatus == null) {
+            verificationStatus = "PENDING";
         }
     }
 
@@ -106,5 +121,36 @@ public class DrivingLicenceDocument {
     public void setUploadedAt(LocalDateTime uploadedAt) {
         this.uploadedAt = uploadedAt;
     }
-}
 
+    public String getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public void setVerificationStatus(String verificationStatus) {
+        this.verificationStatus = verificationStatus;
+    }
+
+    public String getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public void setReviewedBy(String reviewedBy) {
+        this.reviewedBy = reviewedBy;
+    }
+
+    public String getReviewRemarks() {
+        return reviewRemarks;
+    }
+
+    public void setReviewRemarks(String reviewRemarks) {
+        this.reviewRemarks = reviewRemarks;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public void setReviewedAt(LocalDateTime reviewedAt) {
+        this.reviewedAt = reviewedAt;
+    }
+}

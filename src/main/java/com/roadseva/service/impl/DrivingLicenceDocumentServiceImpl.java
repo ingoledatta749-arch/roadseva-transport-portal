@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -73,8 +74,7 @@ public class DrivingLicenceDocumentServiceImpl
         DrivingLicenceApplication application =
                 applicationRepository.findById(applicationId)
                         .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Application not found"));
+                                new RuntimeException("Application not found"));
 
         if (!application.getCitizen().getUserId()
                 .equals(citizen.getUserId())) {
@@ -92,8 +92,7 @@ public class DrivingLicenceDocumentServiceImpl
         }
 
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new RuntimeException(
-                    "File size must not exceed 5 MB");
+            throw new RuntimeException("File size must not exceed 5 MB");
         }
 
         String contentType = file.getContentType();
@@ -106,8 +105,7 @@ public class DrivingLicenceDocumentServiceImpl
 
         String originalFileName = file.getOriginalFilename();
 
-        if (originalFileName == null ||
-                originalFileName.isBlank()) {
+        if (originalFileName == null || originalFileName.isBlank()) {
             throw new RuntimeException("Invalid file name");
         }
 
@@ -144,8 +142,7 @@ public class DrivingLicenceDocumentServiceImpl
             Files.createDirectories(uploadPath);
             file.transferTo(targetPath);
         } catch (IOException e) {
-            throw new RuntimeException(
-                    "Unable to upload document", e);
+            throw new RuntimeException("Unable to upload document", e);
         }
 
         try {
@@ -153,23 +150,20 @@ public class DrivingLicenceDocumentServiceImpl
                     new DrivingLicenceDocument();
 
             document.setApplication(application);
-            document.setDocumentType(
-                    documentType.toUpperCase());
+            document.setDocumentType(documentType.toUpperCase());
             document.setOriginalFileName(originalFileName);
             document.setStoredFileName(storedFileName);
             document.setFilePath(targetPath.toString());
             document.setContentType(contentType);
+            document.setVerificationStatus("PENDING");
 
-            DrivingLicenceDocument saved =
-                    documentRepository.save(document);
-
-            return mapToResponse(saved);
+            return mapToResponse(documentRepository.save(document));
 
         } catch (RuntimeException e) {
             try {
                 Files.deleteIfExists(targetPath);
             } catch (IOException ignored) {
-                // Preserve the original database error.
+                // Preserve the original error.
             }
             throw e;
         }
@@ -188,8 +182,7 @@ public class DrivingLicenceDocumentServiceImpl
         DrivingLicenceApplication application =
                 applicationRepository.findById(applicationId)
                         .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Application not found"));
+                                new RuntimeException("Application not found"));
 
         if (!application.getCitizen().getUserId()
                 .equals(citizen.getUserId())) {
@@ -204,6 +197,51 @@ public class DrivingLicenceDocumentServiceImpl
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<DrivingLicenceDocumentResponse> getAllDocuments() {
+
+        return documentRepository.findAllByOrderByUploadedAtDesc()
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    public DrivingLicenceDocumentResponse reviewDocument(
+            Long documentId,
+            String verificationStatus,
+            String reviewRemarks,
+            String adminEmail) {
+
+        if (verificationStatus == null) {
+            throw new RuntimeException("Verification status is required");
+        }
+
+        String status = verificationStatus.toUpperCase();
+
+        if (!List.of("APPROVED", "REJECTED").contains(status)) {
+            throw new RuntimeException(
+                    "Status must be APPROVED or REJECTED");
+        }
+
+        if (reviewRemarks == null || reviewRemarks.isBlank()) {
+            throw new RuntimeException("Review remarks are required");
+        }
+
+        DrivingLicenceDocument document =
+                documentRepository.findById(documentId)
+                        .orElseThrow(() ->
+                                new RuntimeException("Document not found"));
+
+        document.setVerificationStatus(status);
+        document.setReviewRemarks(reviewRemarks);
+        document.setReviewedBy(adminEmail);
+        document.setReviewedAt(LocalDateTime.now());
+
+        return mapToResponse(documentRepository.save(document));
+    }
+
     private DrivingLicenceDocumentResponse mapToResponse(
             DrivingLicenceDocument document) {
 
@@ -214,10 +252,14 @@ public class DrivingLicenceDocumentServiceImpl
         response.setApplicationId(
                 document.getApplication().getApplicationId());
         response.setDocumentType(document.getDocumentType());
-        response.setOriginalFileName(
-                document.getOriginalFileName());
+        response.setOriginalFileName(document.getOriginalFileName());
         response.setContentType(document.getContentType());
         response.setUploadedAt(document.getUploadedAt());
+        response.setVerificationStatus(
+                document.getVerificationStatus());
+        response.setReviewedBy(document.getReviewedBy());
+        response.setReviewRemarks(document.getReviewRemarks());
+        response.setReviewedAt(document.getReviewedAt());
 
         return response;
     }

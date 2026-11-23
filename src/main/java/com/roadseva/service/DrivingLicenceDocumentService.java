@@ -18,4 +18,12 @@ public interface DrivingLicenceDocumentService {
     List<DrivingLicenceDocumentResponse> getMyDocuments(
             Long applicationId,
             String citizenEmail);
+
+    List<DrivingLicenceDocumentResponse> getAllDocuments();
+
+    DrivingLicenceDocumentResponse reviewDocument(
+            Long documentId,
+            String verificationStatus,
+            String reviewRemarks,
+            String adminEmail);
 }

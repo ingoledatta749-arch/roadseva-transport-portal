@@ -11,6 +11,10 @@ public class DrivingLicenceDocumentResponse {
     private String originalFileName;
     private String contentType;
     private LocalDateTime uploadedAt;
+    private String verificationStatus;
+    private String reviewedBy;
+    private String reviewRemarks;
+    private LocalDateTime reviewedAt;
 
     public Long getDocumentId() {
         return documentId;
@@ -58,5 +62,37 @@ public class DrivingLicenceDocumentResponse {
 
     public void setUploadedAt(LocalDateTime uploadedAt) {
         this.uploadedAt = uploadedAt;
+    }
+
+    public String getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public void setVerificationStatus(String verificationStatus) {
+        this.verificationStatus = verificationStatus;
+    }
+
+    public String getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public void setReviewedBy(String reviewedBy) {
+        this.reviewedBy = reviewedBy;
+    }
+
+    public String getReviewRemarks() {
+        return reviewRemarks;
+    }
+
+    public void setReviewRemarks(String reviewRemarks) {
+        this.reviewRemarks = reviewRemarks;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public void setReviewedAt(LocalDateTime reviewedAt) {
+        this.reviewedAt = reviewedAt;
     }
 }
