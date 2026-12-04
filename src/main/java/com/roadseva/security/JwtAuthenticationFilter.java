@@ -38,6 +38,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.userRepository = userRepository;
     }
 
+    // Do not process JWT for registration, login or CORS preflight
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String method = request.getMethod();
+        String path = request.getServletPath();
+
+        return "OPTIONS".equalsIgnoreCase(method)
+                || ("POST".equalsIgnoreCase(method)
+                    && ("/api/users".equals(path)
+                        || "/api/users/login".equals(path)));
+    }
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -48,7 +61,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            logger.info("Bearer token missing for: {}", request.getRequestURI());
             filterChain.doFilter(request, response);
             return;
         }
@@ -69,6 +81,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     logger.warn("JWT user account is not active");
 
                 } else {
+
                     String role = user.getRole();
 
                     UsernamePasswordAuthenticationToken authentication =
@@ -100,10 +113,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             SecurityContextHolder.clearContext();
 
-            logger.warn(
-                    "JWT authentication failed: {}",
-                    exception.getClass().getSimpleName()
-            );
+            logger.error(
+            	    "JWT authentication failed for {} {}: {}",
+            	    request.getMethod(),
+            	    request.getRequestURI(),
+            	    exception.getMessage(),
+            	    exception
+            	);
         }
 
         filterChain.doFilter(request, response);

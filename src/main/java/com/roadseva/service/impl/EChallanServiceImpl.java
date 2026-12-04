@@ -50,18 +50,14 @@ public class EChallanServiceImpl implements EChallanService {
 
     // Find user by email
     private User getUser(String email) {
-
         return userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
     // Check admin role
     private void checkAdmin(User user) {
-
         if (!"ADMIN".equalsIgnoreCase(user.getRole())) {
-            throw new RuntimeException(
-                    "Only admin can perform this action");
+            throw new RuntimeException("Only admin can perform this action");
         }
     }
 
@@ -98,8 +94,7 @@ public class EChallanServiceImpl implements EChallanService {
         }
 
         VehicleRegistration vehicle =
-                vehicleRegistrationRepository
-                        .findById(request.getVehicleId())
+                vehicleRegistrationRepository.findById(request.getVehicleId())
                         .orElseThrow(() ->
                                 new RuntimeException("Vehicle not found"));
 
@@ -127,8 +122,7 @@ public class EChallanServiceImpl implements EChallanService {
         challan.setIssuedBy(adminEmail);
         challan.setIssuedAt(LocalDateTime.now());
 
-        EChallan savedChallan =
-                eChallanRepository.save(challan);
+        EChallan savedChallan = eChallanRepository.save(challan);
 
         return mapToResponse(savedChallan);
     }
@@ -136,8 +130,7 @@ public class EChallanServiceImpl implements EChallanService {
     // Citizen: View own challans
     @Override
     @Transactional(readOnly = true)
-    public List<EChallanResponse> getMyChallans(
-            String citizenEmail) {
+    public List<EChallanResponse> getMyChallans(String citizenEmail) {
 
         User citizen = getUser(citizenEmail);
 
@@ -170,14 +163,12 @@ public class EChallanServiceImpl implements EChallanService {
 
         User citizen = getUser(citizenEmail);
 
-        EChallan challan = eChallanRepository
-                .findById(challanId)
+        EChallan challan = eChallanRepository.findById(challanId)
                 .orElseThrow(() ->
                         new RuntimeException("Challan not found"));
 
         if (!challan.getVehicle().getCitizen()
                 .getUserId().equals(citizen.getUserId())) {
-
             throw new RuntimeException(
                     "You are not authorized to view this challan");
         }
@@ -185,8 +176,7 @@ public class EChallanServiceImpl implements EChallanService {
         return mapToResponse(challan);
     }
 
-    // Citizen: Pay challan and save payment history
-    // This is a simulated demo payment, not a real transaction.
+    // Citizen: Pay challan
     @Override
     public EChallanResponse payChallan(
             Long challanId,
@@ -194,14 +184,12 @@ public class EChallanServiceImpl implements EChallanService {
 
         User citizen = getUser(citizenEmail);
 
-        EChallan challan = eChallanRepository
-                .findById(challanId)
+        EChallan challan = eChallanRepository.findById(challanId)
                 .orElseThrow(() ->
                         new RuntimeException("Challan not found"));
 
         if (!challan.getVehicle().getCitizen()
                 .getUserId().equals(citizen.getUserId())) {
-
             throw new RuntimeException(
                     "You are not authorized to pay this challan");
         }
@@ -212,8 +200,7 @@ public class EChallanServiceImpl implements EChallanService {
         }
 
         if ("PAID".equalsIgnoreCase(challan.getPaymentStatus())) {
-            throw new RuntimeException(
-                    "Challan is already paid");
+            throw new RuntimeException("Challan is already paid");
         }
 
         EChallanPayment payment = new EChallanPayment();
@@ -236,8 +223,7 @@ public class EChallanServiceImpl implements EChallanService {
         challan.setPaymentStatus("PAID");
         challan.setPaidAt(LocalDateTime.now());
 
-        EChallan savedChallan =
-                eChallanRepository.save(challan);
+        EChallan savedChallan = eChallanRepository.save(challan);
 
         return mapToResponse(savedChallan);
     }
@@ -251,8 +237,7 @@ public class EChallanServiceImpl implements EChallanService {
         User admin = getUser(adminEmail);
         checkAdmin(admin);
 
-        EChallan challan = eChallanRepository
-                .findById(challanId)
+        EChallan challan = eChallanRepository.findById(challanId)
                 .orElseThrow(() ->
                         new RuntimeException("Challan not found"));
 
@@ -268,8 +253,7 @@ public class EChallanServiceImpl implements EChallanService {
 
         challan.setChallanStatus("CANCELLED");
 
-        return mapToResponse(
-                eChallanRepository.save(challan));
+        return mapToResponse(eChallanRepository.save(challan));
     }
 
     // Citizen: View own payment history
@@ -288,7 +272,7 @@ public class EChallanServiceImpl implements EChallanService {
                 .collect(Collectors.toList());
     }
 
-    // Admin: View payment history for a challan
+    // Admin: View payment history with admin verification
     @Override
     @Transactional(readOnly = true)
     public List<EChallanPaymentResponse> getChallanPaymentHistory(
@@ -303,8 +287,24 @@ public class EChallanServiceImpl implements EChallanService {
         }
 
         return paymentRepository
-                .findByChallanChallanIdOrderByPaymentDateDesc(
-                        challanId)
+                .findByChallanChallanIdOrderByPaymentDateDesc(challanId)
+                .stream()
+                .map(this::mapPaymentToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Admin: View payments for a particular challan
+    @Override
+    @Transactional(readOnly = true)
+    public List<EChallanPaymentResponse> getPaymentsByChallan(
+            Long challanId) {
+
+        if (!eChallanRepository.existsById(challanId)) {
+            throw new RuntimeException("Challan not found");
+        }
+
+        return paymentRepository
+                .findByChallanChallanIdOrderByPaymentDateDesc(challanId)
                 .stream()
                 .map(this::mapPaymentToResponse)
                 .collect(Collectors.toList());
@@ -318,14 +318,19 @@ public class EChallanServiceImpl implements EChallanService {
                 new EChallanPaymentResponse();
 
         response.setPaymentId(payment.getPaymentId());
+
         response.setChallanId(
                 payment.getChallan().getChallanId());
+
         response.setChallanNumber(
                 payment.getChallan().getChallanNumber());
+
         response.setAmount(payment.getAmount());
         response.setPaymentMode(payment.getPaymentMode());
+
         response.setTransactionReference(
                 payment.getTransactionReference());
+
         response.setPaymentStatus(payment.getPaymentStatus());
         response.setPaymentDate(payment.getPaymentDate());
 

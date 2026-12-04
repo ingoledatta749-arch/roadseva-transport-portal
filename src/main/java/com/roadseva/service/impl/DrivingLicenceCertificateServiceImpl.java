@@ -10,9 +10,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.roadseva.dto.DrivingLicenceCertificateResponse;
 import com.roadseva.entity.DrivingLicenceApplication;
+
 import com.roadseva.entity.DrivingLicenceCertificate;
+import com.roadseva.entity.DrivingLicenceDocument;
 import com.roadseva.entity.User;
+import com.roadseva.repository.DrivingLicenceAppointmentRepository;
 import com.roadseva.repository.DrivingLicenceCertificateRepository;
+import com.roadseva.repository.DrivingLicenceDocumentRepository;
+import com.roadseva.repository.DrivingLicencePaymentRepository;
 import com.roadseva.repository.DrivingLicenceRepository;
 import com.roadseva.repository.UserRepository;
 import com.roadseva.service.DrivingLicenceCertificateService;
@@ -24,14 +29,24 @@ public class DrivingLicenceCertificateServiceImpl
 
     private final DrivingLicenceCertificateRepository certificateRepository;
     private final DrivingLicenceRepository licenceRepository;
+    private final DrivingLicenceDocumentRepository documentRepository;
+    private final DrivingLicencePaymentRepository paymentRepository;
+    private final DrivingLicenceAppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
 
     public DrivingLicenceCertificateServiceImpl(
             DrivingLicenceCertificateRepository certificateRepository,
             DrivingLicenceRepository licenceRepository,
+            DrivingLicenceDocumentRepository documentRepository,
+            DrivingLicencePaymentRepository paymentRepository,
+            DrivingLicenceAppointmentRepository appointmentRepository,
             UserRepository userRepository) {
+
         this.certificateRepository = certificateRepository;
         this.licenceRepository = licenceRepository;
+        this.documentRepository = documentRepository;
+        this.paymentRepository = paymentRepository;
+        this.appointmentRepository = appointmentRepository;
         this.userRepository = userRepository;
     }
 
@@ -39,40 +54,103 @@ public class DrivingLicenceCertificateServiceImpl
     public DrivingLicenceCertificateResponse issueCertificate(
             Long applicationId, String adminEmail) {
 
+        // 1. Verify admin
+        User admin = userRepository.findByEmail(adminEmail)
+                .orElseThrow(() ->
+                        new RuntimeException("Admin not found"));
+
+        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) {
+            throw new RuntimeException(
+                    "Only admin can issue driving licence certificates");
+        }
+
+        // 2. Find application
         DrivingLicenceApplication application = licenceRepository
                 .findById(applicationId)
                 .orElseThrow(() ->
-                        new RuntimeException("Driving licence application not found"));
+                        new RuntimeException(
+                                "Driving licence application not found"));
 
+        // 3. Application must be completed
         if (!"COMPLETED".equalsIgnoreCase(application.getStatus())) {
             throw new RuntimeException(
-                    "Certificate can only be issued for COMPLETED applications");
+                    "Application must be COMPLETED before certificate issuance");
         }
 
-        if (certificateRepository.existsByApplicationApplicationId(applicationId)) {
+        // 4. Prevent duplicate certificate
+        if (certificateRepository
+                .existsByApplicationApplicationId(applicationId)) {
             throw new RuntimeException(
                     "Certificate already exists for this application");
         }
 
-        User admin = userRepository.findByEmail(adminEmail)
-                .orElseThrow(() -> new RuntimeException("Admin not found"));
+        // 5. Verify payment
+        boolean paymentCompleted = paymentRepository
+                .existsByApplicationApplicationIdAndPaymentStatus(
+                        applicationId, "PAID");
 
-        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) {
-            throw new RuntimeException("Only admin can issue certificates");
+        if (!paymentCompleted) {
+            throw new RuntimeException(
+                    "Certificate cannot be issued. Payment is not completed");
         }
 
+        // 6. Verify uploaded documents
+        List<DrivingLicenceDocument> applicationDocuments =
+                documentRepository.findAll()
+                        .stream()
+                        .filter(document -> document.getApplication()
+                                .getApplicationId().equals(applicationId))
+                        .collect(Collectors.toList());
+
+        if (applicationDocuments.isEmpty()) {
+            throw new RuntimeException(
+                    "Certificate cannot be issued. No documents uploaded");
+        }
+
+        boolean allDocumentsApproved = applicationDocuments.stream()
+                .allMatch(document ->
+                        "APPROVED".equalsIgnoreCase(
+                                document.getVerificationStatus()));
+
+        if (!allDocumentsApproved) {
+            throw new RuntimeException(
+                    "Certificate cannot be issued. All documents must be APPROVED");
+        }
+
+        // 7. Verify completed driving test
+        boolean drivingTestCompleted = appointmentRepository.findAll()
+                .stream()
+                .filter(appointment -> appointment.getApplication()
+                        .getApplicationId().equals(applicationId))
+                .anyMatch(appointment ->
+                        "DRIVING_TEST".equalsIgnoreCase(
+                                appointment.getAppointmentType())
+                        && "COMPLETED".equalsIgnoreCase(
+                                appointment.getStatus()));
+
+        if (!drivingTestCompleted) {
+            throw new RuntimeException(
+                    "Certificate cannot be issued. Driving test is not completed");
+        }
+
+        // 8. Create certificate
         DrivingLicenceCertificate certificate =
                 new DrivingLicenceCertificate();
 
         certificate.setApplication(application);
+
         certificate.setCertificateNumber(
                 "RS-DL-" + UUID.randomUUID()
-                        .toString().replace("-", "")
-                        .substring(0, 12).toUpperCase());
+                        .toString()
+                        .replace("-", "")
+                        .substring(0, 12)
+                        .toUpperCase());
+
         certificate.setCertificateStatus("ACTIVE");
         certificate.setIssuedBy(adminEmail);
 
-        return mapToResponse(certificateRepository.save(certificate));
+        return mapToResponse(
+                certificateRepository.save(certificate));
     }
 
     @Override
@@ -81,7 +159,8 @@ public class DrivingLicenceCertificateServiceImpl
             String citizenEmail) {
 
         User citizen = userRepository.findByEmail(citizenEmail)
-                .orElseThrow(() -> new RuntimeException("Citizen not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Citizen not found"));
 
         return certificateRepository
                 .findByApplicationCitizenUserIdOrderByIssuedAtDesc(
@@ -97,7 +176,8 @@ public class DrivingLicenceCertificateServiceImpl
             Long certificateId, String citizenEmail) {
 
         User citizen = userRepository.findByEmail(citizenEmail)
-                .orElseThrow(() -> new RuntimeException("Citizen not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Citizen not found"));
 
         DrivingLicenceCertificate certificate = certificateRepository
                 .findById(certificateId)

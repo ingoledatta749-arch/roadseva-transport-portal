@@ -27,6 +27,8 @@ public interface EChallanService {
 
     List<EChallanPaymentResponse> getMyPaymentHistory(
             String citizenEmail);
+    
+    List<EChallanPaymentResponse> getPaymentsByChallan(Long challanId);
 
     List<EChallanPaymentResponse> getChallanPaymentHistory(
             Long challanId, String adminEmail);

@@ -31,17 +31,22 @@ public class DrivingLicenceDocumentServiceImpl
 
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-    private static final Set<String> ALLOWED_TYPES =
-            Set.of("application/pdf", "image/jpeg", "image/png");
+    private static final Set<String> ALLOWED_TYPES = Set.of(
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+    );
 
-    private static final Set<String> ALLOWED_DOCUMENT_TYPES =
-            Set.of(
-                    "IDENTITY_PROOF",
-                    "ADDRESS_PROOF",
-                    "PHOTOGRAPH",
-                    "SIGNATURE",
-                    "MEDICAL_CERTIFICATE"
-            );
+    private static final Set<String> ALLOWED_DOCUMENT_TYPES = Set.of(
+            "IDENTITY_PROOF",
+            "ADDRESS_PROOF",
+            "AGE_PROOF",
+            "PHOTO",
+            "PHOTOGRAPH",
+            "SIGNATURE",
+            "OTHER",
+            "MEDICAL_CERTIFICATE"
+    );
 
     private final DrivingLicenceDocumentRepository documentRepository;
     private final DrivingLicenceRepository applicationRepository;
@@ -81,10 +86,17 @@ public class DrivingLicenceDocumentServiceImpl
             throw new RuntimeException("Access denied");
         }
 
-        if (documentType == null ||
-                !ALLOWED_DOCUMENT_TYPES.contains(
-                        documentType.toUpperCase())) {
-            throw new RuntimeException("Invalid document type");
+        // Validate and normalize document type
+        if (documentType == null || documentType.isBlank()) {
+            throw new RuntimeException("Document type is required");
+        }
+
+        String normalizedDocumentType =
+                documentType.trim().toUpperCase();
+
+        if (!ALLOWED_DOCUMENT_TYPES.contains(normalizedDocumentType)) {
+            throw new RuntimeException(
+                    "Invalid document type: " + normalizedDocumentType);
         }
 
         if (file == null || file.isEmpty()) {
@@ -92,7 +104,8 @@ public class DrivingLicenceDocumentServiceImpl
         }
 
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new RuntimeException("File size must not exceed 5 MB");
+            throw new RuntimeException(
+                    "File size must not exceed 5 MB");
         }
 
         String contentType = file.getContentType();
@@ -105,7 +118,8 @@ public class DrivingLicenceDocumentServiceImpl
 
         String originalFileName = file.getOriginalFilename();
 
-        if (originalFileName == null || originalFileName.isBlank()) {
+        if (originalFileName == null ||
+                originalFileName.isBlank()) {
             throw new RuntimeException("Invalid file name");
         }
 
@@ -115,12 +129,15 @@ public class DrivingLicenceDocumentServiceImpl
             case "application/pdf":
                 extension = ".pdf";
                 break;
+
             case "image/jpeg":
                 extension = ".jpg";
                 break;
+
             case "image/png":
                 extension = ".png";
                 break;
+
             default:
                 throw new RuntimeException("Unsupported file type");
         }
@@ -141,8 +158,10 @@ public class DrivingLicenceDocumentServiceImpl
         try {
             Files.createDirectories(uploadPath);
             file.transferTo(targetPath);
+
         } catch (IOException e) {
-            throw new RuntimeException("Unable to upload document", e);
+            throw new RuntimeException(
+                    "Unable to upload document", e);
         }
 
         try {
@@ -150,21 +169,24 @@ public class DrivingLicenceDocumentServiceImpl
                     new DrivingLicenceDocument();
 
             document.setApplication(application);
-            document.setDocumentType(documentType.toUpperCase());
+            document.setDocumentType(normalizedDocumentType);
             document.setOriginalFileName(originalFileName);
             document.setStoredFileName(storedFileName);
             document.setFilePath(targetPath.toString());
             document.setContentType(contentType);
             document.setVerificationStatus("PENDING");
 
-            return mapToResponse(documentRepository.save(document));
+            return mapToResponse(
+                    documentRepository.save(document));
 
         } catch (RuntimeException e) {
+
             try {
                 Files.deleteIfExists(targetPath);
             } catch (IOException ignored) {
                 // Preserve the original error.
             }
+
             throw e;
         }
     }
@@ -215,10 +237,11 @@ public class DrivingLicenceDocumentServiceImpl
             String adminEmail) {
 
         if (verificationStatus == null) {
-            throw new RuntimeException("Verification status is required");
+            throw new RuntimeException(
+                    "Verification status is required");
         }
 
-        String status = verificationStatus.toUpperCase();
+        String status = verificationStatus.trim().toUpperCase();
 
         if (!List.of("APPROVED", "REJECTED").contains(status)) {
             throw new RuntimeException(
@@ -226,7 +249,8 @@ public class DrivingLicenceDocumentServiceImpl
         }
 
         if (reviewRemarks == null || reviewRemarks.isBlank()) {
-            throw new RuntimeException("Review remarks are required");
+            throw new RuntimeException(
+                    "Review remarks are required");
         }
 
         DrivingLicenceDocument document =
